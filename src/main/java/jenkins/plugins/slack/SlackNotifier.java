@@ -78,6 +78,7 @@ public class SlackNotifier extends Notifier {
     private boolean notifyEveryFailure;
     private boolean notifyBackToNormal;
     private boolean notifyRepeatedFailure;
+    private int notifyAfterConsecutiveFailures;
     private boolean includeTestSummary;
     private boolean includeFailedTests;
     private boolean uploadFiles;
@@ -264,6 +265,10 @@ public class SlackNotifier extends Notifier {
         return notifyRepeatedFailure;
     }
 
+    public int getNotifyAfterConsecutiveFailures() {
+        return notifyAfterConsecutiveFailures;
+    }
+
     public boolean getIncludeCustomMessage() {
         return includeCustomMessage;
     }
@@ -379,6 +384,11 @@ public class SlackNotifier extends Notifier {
     @DataBoundSetter
     public void setNotifyRepeatedFailure(boolean notifyRepeatedFailure) {
         this.notifyRepeatedFailure = notifyRepeatedFailure;
+    }
+
+    @DataBoundSetter
+    public void setNotifyAfterConsecutiveFailures(int notifyAfterConsecutiveFailures) {
+        this.notifyAfterConsecutiveFailures = Math.max(0, notifyAfterConsecutiveFailures);
     }
 
     @DataBoundSetter
@@ -516,6 +526,7 @@ public class SlackNotifier extends Notifier {
         this.notifyEveryFailure = slackNotifierBuilder.notifyEveryFailure;
         this.notifyBackToNormal = slackNotifierBuilder.notifyBackToNormal;
         this.notifyRepeatedFailure = slackNotifierBuilder.notifyRepeatedFailure;
+        this.notifyAfterConsecutiveFailures = Math.max(0, slackNotifierBuilder.notifyAfterConsecutiveFailures);
         this.includeTestSummary = slackNotifierBuilder.includeTestSummary;
         this.includeFailedTests = slackNotifierBuilder.includeFailedTests;
         this.uploadFiles = slackNotifierBuilder.uploadFiles;

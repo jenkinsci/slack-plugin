@@ -19,6 +19,7 @@ public class NotificationConditions implements Predicate<Context> {
                 new OnEveryFailure(preferences, log),
                 new OnSingleFailure(preferences, log),
                 new OnRepeatedFailure(preferences, log),
+                new OnConsecutiveFailures(preferences, log),
                 new OnNotBuilt(preferences, log),
                 new OnBackToNormal(preferences, log),
                 new OnSuccess(preferences, log),
