@@ -72,4 +72,19 @@ class SlackNotifierUnitTest {
 
         assertThat(formValidation.kind, is(FormValidation.Kind.ERROR));
     }
+
+    @Test
+    void notifyAfterConsecutiveFailuresIsSetFromBuilder() {
+        SlackNotifier notifier = SlackNotifier.builder().withNotifyAfterConsecutiveFailures(3).build();
+
+        assertThat(notifier.getNotifyAfterConsecutiveFailures(), is(3));
+    }
+
+    @Test
+    void notifyAfterConsecutiveFailuresTreatsNegativeAsDisabled() {
+        slackNotifier.setNotifyAfterConsecutiveFailures(-1);
+
+        assertThat(slackNotifier.getNotifyAfterConsecutiveFailures(), is(0));
+        assertThat(SlackNotifier.builder().withNotifyAfterConsecutiveFailures(-5).build().getNotifyAfterConsecutiveFailures(), is(0));
+    }
 }

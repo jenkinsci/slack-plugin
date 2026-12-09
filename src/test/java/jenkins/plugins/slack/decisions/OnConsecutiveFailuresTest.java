@@ -10,7 +10,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class OnConsecutiveFailuresTest {
@@ -70,5 +73,16 @@ class OnConsecutiveFailuresTest {
         given(preferences.getNotifyAfterConsecutiveFailures()).willReturn(5);
 
         assertTrue(new OnConsecutiveFailures(preferences, log).userPreferenceMatches());
+    }
+
+    @Test
+    void shouldNotifyAndLogWhenThresholdReached() {
+        given(preferences.getNotifyAfterConsecutiveFailures()).willReturn(2);
+        given(context.currentResult()).willReturn(Result.FAILURE);
+        given(context.consecutiveFailures(3)).willReturn(2);
+        given(context.currentKey()).willReturn("job #2");
+
+        assertTrue(new OnConsecutiveFailures(preferences, log).test(context));
+        verify(log).info(eq("job #2"), contains("OnConsecutiveFailures"));
     }
 }

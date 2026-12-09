@@ -95,6 +95,7 @@ public class SlackNotifier extends Notifier {
     private SlackUserIdResolver slackUserIdResolver;
 
     /** @deprecated use {@link #tokenCredentialId} */
+    @Deprecated
     @SuppressWarnings("DeprecatedIsStillUsed")
     private transient String authTokenCredentialId;
 

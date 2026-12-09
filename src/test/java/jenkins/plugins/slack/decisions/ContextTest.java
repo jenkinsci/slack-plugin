@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class ContextTest {
@@ -120,9 +121,11 @@ class ContextTest {
     void shouldStopCountingAtMax() {
         given(current.getResult()).willReturn(Result.FAILURE);
         given(previous.getResult()).willReturn(Result.FAILURE);
+        given(previous.getPreviousCompletedBuild()).willAnswer(i -> older);
         Context context = new Context(current, previous);
 
         assertEquals(2, context.consecutiveFailures(2));
+        verifyNoInteractions(older);
     }
 
     @Test
