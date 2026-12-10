@@ -45,6 +45,9 @@
         <f:entry title="Notify Repeated Failure Only" field="notifyRepeatedFailure">
             <f:checkbox/>
         </f:entry>
+        <f:entry title="Notify After Consecutive Failures" field="notifyAfterConsecutiveFailures">
+            <f:number clazz="non-negative-number" min="0" default="0"/>
+        </f:entry>
         <f:entry title="Include Test Summary" field="includeTestSummary">
             <f:checkbox/>
         </f:entry>

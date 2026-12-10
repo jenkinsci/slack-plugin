@@ -26,6 +26,28 @@ public class Context {
         return previous.getResult();
     }
 
+    /**
+     * Counts the failures in a row ending with the current build, stopping once {@code max} is reached.
+     * Aborted builds are skipped, the same way the previous build is chosen.
+     */
+    public int consecutiveFailures(int max) {
+        if (currentResult() != Result.FAILURE) {
+            return 0;
+        }
+        int count = 1;
+        AbstractBuild<?, ?> build = previous;
+        while (build != null && count < max) {
+            Result result = build.getResult();
+            if (result == Result.FAILURE) {
+                count++;
+            } else if (result != Result.ABORTED) {
+                break;
+            }
+            build = build.getPreviousCompletedBuild();
+        }
+        return count;
+    }
+
     @Nullable
     public Result currentResult() {
         if (current == null) {

@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class ContextTest {
@@ -17,6 +18,10 @@ class ContextTest {
     private AbstractBuild<?, ?> previous;
     @Mock
     private AbstractBuild<?, ?> current;
+    @Mock
+    private AbstractBuild<?, ?> older;
+    @Mock
+    private AbstractBuild<?, ?> oldest;
 
     @Test
     void shouldReturnSuccessIfPreviousBuildNull() {
@@ -78,5 +83,56 @@ class ContextTest {
         Result actual = context.currentResult();
 
         assertNull(actual);
+    }
+
+    @Test
+    void shouldCountNoFailuresIfCurrentIsNotFailure() {
+        given(current.getResult()).willReturn(Result.SUCCESS);
+        Context context = new Context(current, previous);
+
+        assertEquals(0, context.consecutiveFailures(5));
+    }
+
+    @Test
+    void shouldCountFailuresUntilNonFailingBuild() {
+        given(current.getResult()).willReturn(Result.FAILURE);
+        given(previous.getResult()).willReturn(Result.FAILURE);
+        given(previous.getPreviousCompletedBuild()).willAnswer(i -> older);
+        given(older.getResult()).willReturn(Result.SUCCESS);
+        Context context = new Context(current, previous);
+
+        assertEquals(2, context.consecutiveFailures(5));
+    }
+
+    @Test
+    void shouldSkipAbortedBuildsWhenCounting() {
+        given(current.getResult()).willReturn(Result.FAILURE);
+        given(previous.getResult()).willReturn(Result.ABORTED);
+        given(previous.getPreviousCompletedBuild()).willAnswer(i -> older);
+        given(older.getResult()).willReturn(Result.FAILURE);
+        given(older.getPreviousCompletedBuild()).willAnswer(i -> oldest);
+        given(oldest.getResult()).willReturn(Result.UNSTABLE);
+        Context context = new Context(current, previous);
+
+        assertEquals(2, context.consecutiveFailures(5));
+    }
+
+    @Test
+    void shouldStopCountingAtMax() {
+        given(current.getResult()).willReturn(Result.FAILURE);
+        given(previous.getResult()).willReturn(Result.FAILURE);
+        given(previous.getPreviousCompletedBuild()).willAnswer(i -> older);
+        Context context = new Context(current, previous);
+
+        assertEquals(2, context.consecutiveFailures(2));
+        verifyNoInteractions(older);
+    }
+
+    @Test
+    void shouldCountOnlyCurrentIfNoPreviousBuild() {
+        given(current.getResult()).willReturn(Result.FAILURE);
+        Context context = new Context(current, null);
+
+        assertEquals(1, context.consecutiveFailures(5));
     }
 }

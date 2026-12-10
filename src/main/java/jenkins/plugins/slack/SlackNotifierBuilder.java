@@ -23,6 +23,7 @@ public class SlackNotifierBuilder {
     boolean notifyEveryFailure;
     boolean notifyBackToNormal;
     boolean notifyRepeatedFailure;
+    int notifyAfterConsecutiveFailures;
     boolean includeTestSummary;
     boolean includeFailedTests;
     boolean uploadFiles;
@@ -133,6 +134,11 @@ public class SlackNotifierBuilder {
 
     public SlackNotifierBuilder withNotifyRepeatedFailure(boolean notifyRepeatedFailure) {
         this.notifyRepeatedFailure = notifyRepeatedFailure;
+        return this;
+    }
+
+    public SlackNotifierBuilder withNotifyAfterConsecutiveFailures(int notifyAfterConsecutiveFailures) {
+        this.notifyAfterConsecutiveFailures = notifyAfterConsecutiveFailures;
         return this;
     }
 
