@@ -45,34 +45,7 @@ public class SlackChannelIdCache {
 
     private static Map<String, String> populateCache(String token) {
         HttpClientBuilder closeableHttpClientBuilder = HttpClient.getCloseableHttpClientBuilder(Jenkins.get().getProxy())
-                .setRetryStrategy(new HttpRequestRetryStrategy() {
-
-                    private long retryInterval;
-
-                    @Override
-                    public boolean retryRequest(HttpResponse response, int executionCount, HttpContext context) {
-                        boolean shouldRetry = executionCount <= MAX_RETRIES &&
-                                response.getCode() == HttpStatus.SC_TOO_MANY_REQUESTS;
-                        if (shouldRetry) {
-                            Header firstHeader = response.getFirstHeader("Retry-After");
-                            if (firstHeader != null) {
-                                retryInterval = Long.parseLong(firstHeader.getValue()) * 1000L;
-                                logger.info(String.format("Rate limited by Slack, retrying in %dms", retryInterval));
-                            }
-                        }
-                        return shouldRetry;
-                    }
-
-                    @Override
-                    public boolean retryRequest(HttpRequest request, IOException exception, int execCount, HttpContext context) {
-                        return false;
-                    }
-
-                    @Override
-                    public TimeValue getRetryInterval(HttpResponse response, int execCount, HttpContext context) {
-                        return TimeValue.ofSeconds(retryInterval);
-                    }
-                });
+                .setRetryStrategy(new RateLimitRetryStrategy());
         try (CloseableHttpClient client = closeableHttpClientBuilder.build()) {
             return convertChannelNameToId(client, token, new HashMap<>(), null);
         } catch (IOException | URISyntaxException e) {
@@ -205,6 +178,38 @@ public class SlackChannelIdCache {
                 throw new HttpStatusCodeException(response.getCode(), errorMessage);
             }
         };
+    }
+
+    /**
+     * Retries requests that Slack rejected because of its rate limits, after the time that Slack asks for.
+     */
+    static class RateLimitRetryStrategy implements HttpRequestRetryStrategy {
+
+        private long retryIntervalSeconds;
+
+        @Override
+        public boolean retryRequest(HttpResponse response, int executionCount, HttpContext context) {
+            boolean shouldRetry = executionCount <= MAX_RETRIES &&
+                    response.getCode() == HttpStatus.SC_TOO_MANY_REQUESTS;
+            if (shouldRetry) {
+                Header firstHeader = response.getFirstHeader("Retry-After");
+                if (firstHeader != null) {
+                    retryIntervalSeconds = Long.parseLong(firstHeader.getValue());
+                    logger.info(String.format("Rate limited by Slack, retrying in %d seconds", retryIntervalSeconds));
+                }
+            }
+            return shouldRetry;
+        }
+
+        @Override
+        public boolean retryRequest(HttpRequest request, IOException exception, int execCount, HttpContext context) {
+            return false;
+        }
+
+        @Override
+        public TimeValue getRetryInterval(HttpResponse response, int execCount, HttpContext context) {
+            return TimeValue.ofSeconds(retryIntervalSeconds);
+        }
     }
 
     public static class HttpStatusCodeException extends RuntimeException {
