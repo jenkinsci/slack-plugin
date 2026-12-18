@@ -40,8 +40,8 @@ public class OnRegression implements Condition {
             if (currentTestResult.getFailCount() > previousTestResult.getFailCount())
                 return true;
 
-            // test if different tests failed.
-            return !getFailedTestIds(currentTestResult).equals(getFailedTestIds(previousTestResult));
+            // test if other tests failed, not only some of the previous ones
+            return !getFailedTestIds(previousTestResult).containsAll(getFailedTestIds(currentTestResult));
         }
         return false;
     }
