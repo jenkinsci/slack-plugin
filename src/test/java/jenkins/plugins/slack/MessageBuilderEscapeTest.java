@@ -62,4 +62,17 @@ class MessageBuilderEscapeTest {
         String escaped = messageBuilder.escape(input);
         assertEquals(expected, escaped);
     }
+
+    @Test
+    void testKeepsApostrophes() {
+        String input = "Don't drop the user's quotes";
+        assertEquals(input, messageBuilder.escape(input));
+    }
+
+    @Test
+    void testReplacesPlaceholdersAfterApostrophe() {
+        String input = "Don't stop at 50%, see <a href=\"target\">the docs</a>";
+        String expected = "Don't stop at 50%, see <target|the docs>";
+        assertEquals(expected, messageBuilder.escape(input));
+    }
 }
