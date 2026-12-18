@@ -201,8 +201,12 @@ public class ActiveNotifier implements FineGrainedNotifier {
             AbstractProject project = Jenkins.get().getItemByFullName(upProjectName, AbstractProject.class);
             if (project != null) {
                 AbstractBuild upBuild = project.getBuildByNumber(buildNumber);
-                return getCommitList(upBuild);
+                if (upBuild != null) {
+                    return getCommitList(upBuild);
+                }
             }
+            log.debug(buildKey, "did not find upstream build %s #%d", upProjectName, buildNumber);
+            return "No Changes.";
         }
         Set<String> commits = new HashSet<>();
         for (Entry entry : entries) {
