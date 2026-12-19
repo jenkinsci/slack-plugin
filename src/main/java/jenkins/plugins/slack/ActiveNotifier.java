@@ -522,7 +522,8 @@ public class ActiveNotifier implements FineGrainedNotifier {
         public String escape(String string) {
             StringBuffer pattern = new StringBuffer();
             Object[] links = extractReplaceLinks(aTag.matcher(string), pattern);
-            return MessageFormat.format(escapeCharacters(pattern.toString()), links);
+            // MessageFormat treats a single quote as the start of quoted text, so it has to be doubled
+            return MessageFormat.format(escapeCharacters(pattern.toString()).replace("'", "''"), links);
         }
 
         public String toString() {
