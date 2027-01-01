@@ -109,11 +109,9 @@ public class ActiveNotifier implements FineGrainedNotifier {
         }
         String key = BuildKey.format(r);
         AbstractProject<?, ?> project = r.getProject();
-        AbstractBuild<?, ?> previousBuild = project.getLastBuild();
-        if (null != previousBuild) {
-            do {
-                previousBuild = previousBuild.getPreviousCompletedBuild();
-            } while ((null != previousBuild && previousBuild.getResult() == Result.ABORTED) || (null != previousBuild && previousBuild.getNumber() == r.getNumber()));
+        AbstractBuild<?, ?> lastBuild = project.getLastBuild();
+        if (null != lastBuild) {
+            AbstractBuild<?, ?> previousBuild = getPreviousNonAbortedBuild(r, lastBuild);
             if (null != previousBuild) {
                 log.info(key, "found #%d as previous completed, non-aborted build", previousBuild.getNumber());
             } else {
@@ -133,6 +131,20 @@ public class ActiveNotifier implements FineGrainedNotifier {
                 }
             }
         }
+    }
+
+    /**
+     * Finds the completed, non-aborted build that the given build is compared with.
+     * Aborted builds are skipped so that they do not affect build transitions.
+     * I.e. if build 1 was failure, build 2 was aborted and build 3 was a success the transition
+     * should be failure -> success (and therefore back to normal) not aborted -> success.
+     */
+    private static AbstractBuild<?, ?> getPreviousNonAbortedBuild(AbstractBuild<?, ?> r, AbstractBuild<?, ?> lastBuild) {
+        AbstractBuild<?, ?> previousBuild = lastBuild;
+        do {
+            previousBuild = previousBuild.getPreviousCompletedBuild();
+        } while ((null != previousBuild && previousBuild.getResult() == Result.ABORTED) || (null != previousBuild && previousBuild.getNumber() == r.getNumber()));
+        return previousBuild;
     }
 
     private boolean skipOnMatrixChildren(AbstractBuild build) {
@@ -296,21 +308,10 @@ public class ActiveNotifier implements FineGrainedNotifier {
             if(null != result) {
                 AbstractBuild lastBuild = r.getProject().getLastBuild();
                 if (lastBuild != null) {
-                    Run previousBuild = lastBuild.getPreviousBuild();
                     Run previousSuccessfulBuild = r.getPreviousSuccessfulBuild();
                     boolean buildHasSucceededBefore = previousSuccessfulBuild != null;
 
-                    /*
-                     * If the last build was aborted, go back to find the last non-aborted build.
-                     * This is so that aborted builds do not affect build transitions.
-                     * I.e. if build 1 was failure, build 2 was aborted and build 3 was a success the transition
-                     * should be failure -> success (and therefore back to normal) not aborted -> success.
-                     */
-                    Run lastNonAbortedBuild = previousBuild;
-                    while (lastNonAbortedBuild != null && lastNonAbortedBuild.getResult() == Result.ABORTED) {
-                        lastNonAbortedBuild = lastNonAbortedBuild.getPreviousBuild();
-                    }
-
+                    Run lastNonAbortedBuild = getPreviousNonAbortedBuild(r, lastBuild);
 
                     /* If all previous builds have been aborted, then use
                      * SUCCESS as a default status so an aborted message is sent
