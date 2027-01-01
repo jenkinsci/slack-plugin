@@ -83,6 +83,12 @@ public class EmailSlackUserIdResolver extends SlackUserIdResolver {
         this(null, null);
     }
 
+    private Object readResolve() {
+        // transient, so not set when loaded from disk
+        defaultMailAddressResolver = MailAddressResolver::resolve;
+        return this;
+    }
+
     public String getAPIMethodURL() {
         return LOOKUP_BY_EMAIL_METHOD_URL;
     }
