@@ -49,8 +49,9 @@ public abstract class SlackUserIdResolver extends AbstractDescribableImpl<SlackU
 
     private static final Logger LOGGER = Logger.getLogger(SlackUserIdResolver.class.getName());
 
-    protected String authToken;
-    protected CloseableHttpClient httpClient;
+    // set before each lookup, never saved: the token must not reach the disk and the client can't be serialized
+    protected transient String authToken;
+    protected transient CloseableHttpClient httpClient;
 
     protected SlackUserIdResolver(String authToken, CloseableHttpClient httpClient) {
         this.authToken = authToken;
